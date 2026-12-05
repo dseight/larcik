@@ -11,7 +11,7 @@ from configparser import UNNAMED_SECTION, ConfigParser
 from pathlib import Path, PosixPath
 from string import Formatter
 from subprocess import DEVNULL
-from typing import Dict, Iterable, List, Union
+from typing import Dict, Iterable, List, Optional, Union
 
 DEFAULT_WD = Path.cwd()
 CONF_DIR = Path.home() / ".config/larcik"
@@ -79,7 +79,7 @@ class Config:
 
         net = parser.getstr(UNNAMED_SECTION, "net", fallback=None)  # type: ignore[attr-defined]
         if net:
-            self.net = net
+            self.net = Config.parse_net_arg(net)
 
         self.mount_rw.extend(Config._load_paths(parser, "mount rw"))
         self.mount_ro.extend(Config._load_paths(parser, "mount ro"))
@@ -120,12 +120,34 @@ class Config:
         if image:
             self.image = image  # type: ignore[assignment]
 
-        net = cfg.get("net")
+        net: Optional[str] = cfg.get("net") # type: ignore[assignment]
         if net:
-            self.net = net  # type: ignore[assignment]
+            self.net = Config.parse_net_arg(net)
 
         self.mount_rw.extend([Config._expand_path(x) for x in cfg["mount-rw"]])
         self.mount_ro.extend([Config._expand_path(x) for x in cfg["mount-ro"]])
+
+    @staticmethod
+    def parse_net_arg(arg: str) -> str:
+        if arg in ("none", "local", "web", "all"):
+            return arg
+
+        if not arg.startswith("ip:"):
+            print(f"Error: unknown value for --net option ('{arg}')")
+            print("Falling back to 'none' for network access.")
+            return "none"
+
+        ips = arg[3:]
+
+        for ip in ips.split(","):
+            try:
+                ipaddress.IPv4Address(ip)
+            except ipaddress.AddressValueError as e:
+                print(f"Error: --net {arg} option has invalid value. {e}")
+                print("Falling back to 'none' for network access.")
+                return "none"
+
+        return ips
 
     @staticmethod
     def _load_paths(parser: ConfigParser, section: str) -> Iterable[Path]:
@@ -397,28 +419,6 @@ def get_default_name() -> str:
     return name
 
 
-def parse_net_arg(arg: str) -> str:
-    if arg in ("none", "local", "web", "all"):
-        return arg
-
-    if not arg.startswith("ip:"):
-        print(f"Error: unknown value for --net option ('{arg}')")
-        print("Falling back to 'none' for network access.")
-        return "none"
-
-    ips = arg[3:]
-
-    for ip in ips.split(","):
-        try:
-            ipaddress.IPv4Address(ip)
-        except ipaddress.AddressValueError as e:
-            print(f"Error: --net {arg} option has invalid value. {e}")
-            print("Falling back to 'none' for network access.")
-            return "none"
-
-    return ips
-
-
 def _has_options_set(args: argparse.Namespace) -> bool:
     sub = getattr(args, "_subparser", None)
     if not sub:
@@ -446,7 +446,7 @@ def _cmd_open(args: argparse.Namespace):
     if args.image:
         cfg.image = args.image
     if args.net:
-        cfg.net = parse_net_arg(args.net)
+        cfg.net = Config.parse_net_arg(args.net)
     if args.mount_rw:
         cfg.mount_rw.extend(args.mount_rw)
     if args.mount_ro:
