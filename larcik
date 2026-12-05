@@ -236,6 +236,8 @@ def podman_create(name: str, cfg: Config) -> None:
         "--userns", "keep-id",
         "--passwd-entry", f"$USERNAME:*:$UID:$GID:$NAME:{Path.home()}:/bin/sh",
         "--mount", f"type=tmpfs,tmpfs-size=1024M,destination={Path.home()}",
+        # Workaround for R/O .config when nested .confg/foo directories are mounted
+        "--mount", f"type=tmpfs,tmpfs-size=1024M,destination={Path.home() / '.config'}",
         *get_volumes(cfg),
         "--workdir", str(cfg.wd),
         cfg.image,
