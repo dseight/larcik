@@ -237,7 +237,7 @@ def podman_create(name: str, cfg: Config) -> None:
         "--passwd-entry", f"$USERNAME:*:$UID:$GID:$NAME:{Path.home()}:/bin/sh",
         "--mount", f"type=tmpfs,tmpfs-size=1024M,destination={Path.home()}",
         *get_volumes(cfg),
-        "--workdir", cfg.wd,
+        "--workdir", str(cfg.wd),
         cfg.image,
         "tail",
         "-f",
@@ -253,7 +253,7 @@ def podman_start(name: str) -> None:
         "podman",
         *PODMAN_GLOBAL_ARGS,
         "--hooks-dir",
-        HOOKS_DIR,
+        str(HOOKS_DIR),
         "start",
         name,
     ]
