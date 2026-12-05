@@ -137,11 +137,11 @@ class Config:
     def hash(self) -> str:
         d = hashlib.sha1()
 
-        d.update("wd".encode())
+        d.update(b"wd")
         d.update(str(self.wd).encode())
-        d.update("net".encode())
+        d.update(b"net")
         d.update(self.net.encode())
-        d.update("image".encode())
+        d.update(b"image")
         d.update(self.image.encode())
 
         # Field labels are added into the mix to e.g. distinguish between:
@@ -152,11 +152,11 @@ class Config:
         #
         #     mount_rw = [], mount_ro = ["/etc"]
         #
-        d.update("mount_rw".encode())
+        d.update(b"mount_rw")
         for x in self.mount_rw:
             d.update(str(x).encode())
 
-        d.update("mount_ro".encode())
+        d.update(b"mount_ro")
         for x in self.mount_ro:
             d.update(str(x).encode())
 
