@@ -73,11 +73,11 @@ class Config:
         )
         parser.read(path)
 
-        image = parser.getstr(UNNAMED_SECTION, "image", fallback=None)
+        image = parser.getstr(UNNAMED_SECTION, "image", fallback=None)  # type: ignore[attr-defined]
         if image:
             self.image = image
 
-        net = parser.getstr(UNNAMED_SECTION, "net", fallback=None)
+        net = parser.getstr(UNNAMED_SECTION, "net", fallback=None)  # type: ignore[attr-defined]
         if net:
             self.net = net
 
