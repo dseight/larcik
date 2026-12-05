@@ -13,6 +13,7 @@ from string import Formatter
 from subprocess import DEVNULL
 from typing import Iterable, List
 
+DEFAULT_WD = Path.cwd()
 CONF_DIR = Path.home() / ".config/larcik"
 CONF_FILE = CONF_DIR / "larcik.cfg"
 XDG_RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getegid()}")
@@ -36,7 +37,7 @@ def git_common_dir() -> Path:
 class Config:
     def __init__(
         self,
-        wd: Path = Path.cwd(),
+        wd: Path = DEFAULT_WD,
         image: str = "registry.fedoraproject.org/fedora-toolbox:latest",
         net: str = "none",
     ):
