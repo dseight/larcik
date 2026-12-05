@@ -605,9 +605,13 @@ def main():
     cmd_list = subparsers.add_parser("list", help="let's see what you have there")
     cmd_list.set_defaults(func=_cmd_list)
 
-    # TODO: find a way to hide run-hooks from -h/--help
     cmd_run_hooks = subparsers.add_parser("run-hooks")
     cmd_run_hooks.set_defaults(func=_cmd_run_hooks)
+
+    # Hide internal commands from help
+    internal_cmds = {"run-hooks"}
+    public_cmds = [cmd for cmd in subparsers.choices if cmd not in internal_cmds]
+    subparsers.metavar = f"{{{','.join(public_cmds)}}}"
 
     args = parser.parse_args()
 
