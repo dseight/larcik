@@ -34,6 +34,11 @@ def git_common_dir() -> Path:
     return PosixPath(out.decode().strip())
 
 
+class CaseSensitiveConfigParser(ConfigParser):
+    def optionxform(self, optionstr: str) -> str:
+        return optionstr
+
+
 class Config:
     def __init__(
         self,
@@ -55,7 +60,7 @@ class Config:
         return cfg
 
     def update_from_path(self, path: Path) -> None:
-        parser = ConfigParser(
+        parser = CaseSensitiveConfigParser(
             allow_unnamed_section=True,
             allow_no_value=True,
             delimiters=("=",),
@@ -66,8 +71,6 @@ class Config:
                 "str": (lambda s: s.strip('"')),
             },
         )
-        # Preserve case
-        parser.optionxform = str
         parser.read(path)
 
         image = parser.getstr(UNNAMED_SECTION, "image", fallback=None)
