@@ -23,7 +23,7 @@ PODMAN_GLOBAL_ARGS = ["--log-level", "error"]
 
 def git_is_inside_work_tree() -> bool:
     cmd = ["git", "rev-parse", "--is-inside-work-tree"]
-    ret = subprocess.run(cmd, stdout=DEVNULL, stderr=DEVNULL)
+    ret = subprocess.run(cmd, check=False, stdout=DEVNULL, stderr=DEVNULL)
     return ret.returncode == 0
 
 
@@ -289,7 +289,7 @@ def podman_ps() -> List[str]:
 
 def podman_container_exists(name: str) -> bool:
     cmd = ["podman", "container", "exists", name]
-    ret = subprocess.run(cmd, stdout=DEVNULL, stderr=DEVNULL)
+    ret = subprocess.run(cmd, check=False, stdout=DEVNULL, stderr=DEVNULL)
     return ret.returncode == 0
 
 
@@ -301,11 +301,8 @@ def podman_check_file_exists(name: str, path: str) -> bool:
         f"{name}:{path}",
         "-",
     ]
-    try:
-        subprocess.check_call(cmd, stdout=DEVNULL, stderr=DEVNULL)
-        return True
-    except:
-        return False
+    ret = subprocess.run(cmd, check=False, stdout=DEVNULL, stderr=DEVNULL)
+    return ret.returncode == 0
 
 
 def get_larcik_workdir(name: str) -> Path:
@@ -546,7 +543,7 @@ table inet filter {
         nft_conf = nft_conf_tmp.replace("IPS", net).encode("utf-8")
 
     cmd = ["nsenter", "-t", str(pid), "-n", "nft", "-f", "/dev/stdin"]
-    subprocess.run(cmd, input=nft_conf)
+    subprocess.run(cmd, input=nft_conf, check=True)
 
 
 def main():
