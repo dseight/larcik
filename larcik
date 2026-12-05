@@ -482,7 +482,7 @@ def _cmd_close(args: argparse.Namespace):
     podman_rm(name)
 
 
-def _cmd_list(args: argparse.Namespace):
+def _cmd_list(_args: argparse.Namespace):
     containers = podman_ps()
 
     if not containers:
@@ -503,7 +503,7 @@ def _cmd_list(args: argparse.Namespace):
     subprocess.call(cmd)
 
 
-def _cmd_run_hooks(args: argparse.Namespace):
+def _cmd_run_hooks(_args: argparse.Namespace):
     config = json.load(sys.stdin)
     pid = config["pid"]
     net = config["annotations"]["com.dseight.larcik.network"]
