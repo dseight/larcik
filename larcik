@@ -7,20 +7,18 @@ import json
 import os
 import subprocess
 import sys
-from configparser import ConfigParser, UNNAMED_SECTION
+from configparser import UNNAMED_SECTION, ConfigParser
 from pathlib import Path, PosixPath
 from string import Formatter
 from subprocess import DEVNULL
-from typing import List, Iterable
+from typing import Iterable, List
 
 CONF_DIR = Path.home() / ".config/larcik"
 CONF_FILE = CONF_DIR / "larcik.cfg"
 XDG_RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getegid()}")
 HOOKS_DIR = PosixPath(XDG_RUNTIME_DIR) / "larcik/hooks.d"
 
-PODMAN_GLOBAL_ARGS = [
-    "--log-level", "error"
-]
+PODMAN_GLOBAL_ARGS = ["--log-level", "error"]
 
 
 def git_is_inside_work_tree() -> bool:
@@ -195,7 +193,8 @@ def get_volumes(cfg: Config) -> List[str]:
         mount_ro.append(d / "hooks")
 
     volumes = [
-        "--volume", f"{os.path.abspath(__file__)}:/usr/bin/larcik:ro",
+        "--volume",
+        f"{os.path.abspath(__file__)}:/usr/bin/larcik:ro",
     ]
 
     for path in mount_rw + cfg.mount_rw:
@@ -214,6 +213,7 @@ def podman_create(name: str, cfg: Config) -> None:
     if cfg.net == "none":
         network_opts = ["--network", "none"]
 
+    # fmt: off
     cmd = [
         "podman",
         *PODMAN_GLOBAL_ARGS,
@@ -239,6 +239,7 @@ def podman_create(name: str, cfg: Config) -> None:
         "-f",
         "/dev/null",
     ]
+    # fmt: on
 
     subprocess.check_call(cmd, stdout=DEVNULL)
 
@@ -247,7 +248,8 @@ def podman_start(name: str) -> None:
     cmd = [
         "podman",
         *PODMAN_GLOBAL_ARGS,
-        "--hooks-dir", HOOKS_DIR,
+        "--hooks-dir",
+        HOOKS_DIR,
         "start",
         name,
     ]
@@ -275,11 +277,13 @@ def podman_rm(name: str) -> None:
 
 
 def podman_ps() -> List[str]:
+    # fmt: off
     cmd = [
         "podman", "ps", "--all",
         "--filter", "label=com.dseight.larcik=true",
         "--format", "{{ .Names }}",
     ]
+    # fmt: on
     return subprocess.check_output(cmd).decode().splitlines()
 
 
@@ -305,22 +309,26 @@ def podman_check_file_exists(name: str, path: str) -> bool:
 
 
 def get_larcik_workdir(name: str) -> Path:
+    # fmt: off
     out = subprocess.check_output([
         "podman", "inspect",
         "--type", "container",
         "--format", '{{ index .Config.Labels "com.dseight.larcik.wd" }}',
         name,
     ])
+    # fmt: on
     return Path(out.decode().strip())
 
 
 def get_larcik_cfghash(name: str) -> str:
+    # fmt: off
     out = subprocess.check_output([
         "podman", "inspect",
         "--type", "container",
         "--format", '{{ index .Config.Annotations "com.dseight.larcik.cfghash" }}',
         name,
     ])
+    # fmt: on
     return out.decode().strip()
 
 
@@ -333,12 +341,8 @@ def update_hooks() -> None:
             "path": os.path.abspath(__file__),
             "args": ["larcik", "run-hooks"],
         },
-        "when": {
-            "annotations": {
-                "com.dseight.larcik.network": ".*"
-            }
-        },
-        "stages": ["prestart"]
+        "when": {"annotations": {"com.dseight.larcik.network": ".*"}},
+        "stages": ["prestart"],
     }
 
     hooks_file = HOOKS_DIR / "10-larcik.json"
@@ -489,11 +493,14 @@ def _cmd_list(args: argparse.Namespace):
 
     # TODO: maybe colorize this a little bit?
     cmd = [
-        "podman", "container", "inspect",
-        "--format", '{{ .Name }} at ' +
-        '{{ index .Config.Labels "com.dseight.larcik.wd" }} ' +
-        'with net access to {{ index .Config.Annotations "com.dseight.larcik.network" }}',
-        *containers
+        "podman",
+        "container",
+        "inspect",
+        "--format",
+        '{{ .Name }} at {{ index .Config.Labels "com.dseight.larcik.wd" }} '
+        + "with net access to "
+        + '{{ index .Config.Annotations "com.dseight.larcik.network" }}',
+        *containers,
     ]
 
     subprocess.call(cmd)
@@ -550,15 +557,23 @@ def main():
     cmd_open = subparsers.add_parser("open", help="easy to open!")
     cmd_open.add_argument("name", nargs="?", help="Name of the container")
     group = cmd_open.add_mutually_exclusive_group()
-    group.add_argument("-c", "--create-only", action="store_true",
-                       help="Only create container, but don't exec it")
-    group.add_argument("-e", "--exec-only", action="store_true",
-                       help="Exec container, but don't try to create one if not exist")
+    group.add_argument(
+        "-c",
+        "--create-only",
+        action="store_true",
+        help="Only create container, but don't exec it",
+    )
+    group.add_argument(
+        "-e",
+        "--exec-only",
+        action="store_true",
+        help="Exec container, but don't try to create one if not exist",
+    )
     cmd_open.add_argument("-i", "--image", help="Container image to use")
     cmd_open.add_argument(
         "-n",
         "--net",
-        help="allow access to network ('none', 'local', 'web', 'all' or 'ip:<comma-separated list of ipv4 addresses>'), default 'none'"
+        help="allow access to network ('none', 'local', 'web', 'all' or 'ip:<comma-separated list of ipv4 addresses>'), default 'none'",
     )
     cmd_open.add_argument(
         "-r",
@@ -566,7 +581,7 @@ def main():
         nargs="+",
         metavar="PATH",
         type=Path,
-        help="Mount extra path(s) as R/W"
+        help="Mount extra path(s) as R/W",
     )
     cmd_open.add_argument(
         "-w",
@@ -574,7 +589,7 @@ def main():
         nargs="+",
         metavar="PATH",
         type=Path,
-        help="Mount extra path(s) as R/O"
+        help="Mount extra path(s) as R/O",
     )
     cmd_open.set_defaults(func=_cmd_open, _subparser=cmd_open)
 
