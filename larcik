@@ -11,7 +11,7 @@ from configparser import UNNAMED_SECTION, ConfigParser
 from pathlib import Path, PosixPath
 from string import Formatter
 from subprocess import DEVNULL
-from typing import Iterable, List
+from typing import Dict, Iterable, List, Union
 
 DEFAULT_WD = Path.cwd()
 CONF_DIR = Path.home() / ".config/larcik"
@@ -99,7 +99,7 @@ class Config:
             else:
                 raise
 
-        cfg = {
+        cfg: Dict[str, Union[str, List[str]]] = {
             "mount-rw": [],
             "mount-ro": [],
         }
@@ -109,18 +109,20 @@ class Config:
             # remove "larcik." prefix
             key = key.split(".", maxsplit=1)[1]
 
-            if key in cfg and isinstance(cfg[key], list):
-                cfg[key].append(val)
-            else:
-                cfg[key] = val
+            entry = cfg.get(key)
+            if isinstance(entry, list):
+                entry.append(val)
+                continue
+
+            cfg[key] = val
 
         image = cfg.get("image")
         if image:
-            self.image = image
+            self.image = image  # type: ignore[assignment]
 
         net = cfg.get("net")
         if net:
-            self.net = net
+            self.net = net  # type: ignore[assignment]
 
         self.mount_rw.extend([Config._expand_path(x) for x in cfg["mount-rw"]])
         self.mount_ro.extend([Config._expand_path(x) for x in cfg["mount-ro"]])
