@@ -511,6 +511,24 @@ def _cmd_list(_args: argparse.Namespace):
     subprocess.call(cmd)
 
 
+def _cmd_show_config(_args: argparse.Namespace):
+    c = Config.load()
+
+    print("wd:      ", c.wd)
+    print("image:   ", c.image)
+    print("net:     ", c.net)
+
+    print("mount_rw:")
+    for e in c.mount_rw:
+        print(f"          {e}")
+
+    print("mount_ro:")
+    for e in c.mount_ro:
+        print(f"          {e}")
+
+    print("hash:    ", c.hash())
+
+
 def _cmd_run_hooks(_args: argparse.Namespace):
     config = json.load(sys.stdin)
     pid = config["pid"]
@@ -604,6 +622,12 @@ def main():
 
     cmd_list = subparsers.add_parser("list", help="let's see what you have there")
     cmd_list.set_defaults(func=_cmd_list)
+
+    cmd_show_config = subparsers.add_parser(
+        "show-config",
+        help="Show config that is going to be used for the current directory",
+    )
+    cmd_show_config.set_defaults(func=_cmd_show_config)
 
     cmd_run_hooks = subparsers.add_parser("run-hooks")
     cmd_run_hooks.set_defaults(func=_cmd_run_hooks)
