@@ -120,7 +120,7 @@ class Config:
         if image:
             self.image = image  # type: ignore[assignment]
 
-        net: Optional[str] = cfg.get("net") # type: ignore[assignment]
+        net: Optional[str] = cfg.get("net")  # type: ignore[assignment]
         if net:
             self.net = Config.parse_net_arg(net)
 
